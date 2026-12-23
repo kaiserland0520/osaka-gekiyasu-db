@@ -30,13 +30,15 @@
 
 const fs   = require('fs');
 const path = require('path');
-const { escapeHtml, parseCSVLine } = require('./utils.js');
+const { escapeHtml, parseCSVLine, AREA_SLUGS, AREA_PAGE_MIN } = require('./utils.js');
 
 // ─── パス設定 ────────────────────────────────────────────────
 const CSV_PATH      = path.join(__dirname, 'data.csv');
 const TEMPLATE_PATH = path.join(__dirname, 'shops', 'template.html');
 const CONTENT_DIR   = path.join(__dirname, 'content');
 const OUTPUT_DIR    = path.join(__dirname, 'shops');
+const AREA_DIR      = path.join(__dirname, 'area');       // エリア別ページの出力先
+const INDEX_PATH    = path.join(__dirname, 'index.html'); // 全店舗リンク一覧を差し込むトップページ
 
 // shop.id はファイル名・パスの一部として使うため、英数字・ハイフン・アンダースコアのみ許可する
 const SAFE_ID_RE = /^[A-Za-z0-9_-]+$/;
@@ -72,8 +74,8 @@ function toIsoDate(s) {
     return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
 }
 
-// sitemap.xml を生成する。shopEntries = [{ url, lastmod }]
-function writeSitemap(shopEntries) {
+// sitemap.xml を生成する。shopEntries / areaEntries = [{ url, lastmod }]
+function writeSitemap(shopEntries, areaEntries = []) {
     // 全ページの最終更新日の最大値をトップ・ガイドの lastmod に使う
     const latest = shopEntries
         .map(e => e.lastmod)
@@ -85,21 +87,22 @@ function writeSitemap(shopEntries) {
         `  <url>\n    <loc>${loc}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n  </url>`;
 
     const staticUrls = STATIC_PAGES.map(p => urlTag(`${SITE_URL}/${p}`, latest));
+    const areaUrls   = areaEntries.map(e => urlTag(`${SITE_URL}/${e.url}`, e.lastmod));
     const shopUrls   = shopEntries.map(e => urlTag(`${SITE_URL}/${e.url}`, e.lastmod));
 
     const xml =
         `<?xml version="1.0" encoding="UTF-8"?>\n` +
         `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-        [...staticUrls, ...shopUrls].join('\n') +
+        [...staticUrls, ...areaUrls, ...shopUrls].join('\n') +
         `\n</urlset>\n`;
 
     fs.writeFileSync(SITEMAP_PATH, xml, 'utf-8');
-    console.log(`[OK] sitemap.xml(${STATIC_PAGES.length + shopEntries.length}URL)`);
+    console.log(`[OK] sitemap.xml(${STATIC_PAGES.length + areaEntries.length + shopEntries.length}URL)`);
 }
 
-// robots.txt を生成する(全許可 + sitemap の場所を明示)
+// robots.txt を生成する(全許可 + 編集用テンプレートの除外 + sitemap の場所を明示)
 function writeRobots() {
-    const txt = `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+    const txt = `User-agent: *\nAllow: /\nDisallow: /shops/template.html\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
     fs.writeFileSync(ROBOTS_PATH, txt, 'utf-8');
     console.log('[OK] robots.txt');
 }
@@ -122,7 +125,7 @@ function parseCSV(text) {
 /** 店舗リンクテーブルを生成 */
 function buildLinksTable(links) {
     if (!links) {
-        return `<p class="placeholder-text">準備中</p>`;
+        return `<p class="placeholder-text">公式ホームページ・SNSの掲載はありません</p>`;
     }
     const hp        = safeUrl(links.hp);
     const instagram = safeUrl(links.instagram);
@@ -133,7 +136,7 @@ function buildLinksTable(links) {
         twitter   ? `                        <tr><th>X(Twitter)</th><td><a href="${escapeHtml(twitter)}" target="_blank" rel="noopener noreferrer">公式X(Twitter)</a></td></tr>` : '',
     ].filter(Boolean).join('\n');
 
-    if (!rows) return `<p class="placeholder-text">準備中</p>`;
+    if (!rows) return `<p class="placeholder-text">公式ホームページ・SNSの掲載はありません</p>`;
     return `<table class="shop-info-table">\n                        <tbody>\n${rows}\n                        </tbody>\n                    </table>`;
 }
 
@@ -310,8 +313,327 @@ ${thumbs}
                     </script>`;
 }
 
+// ─── メタディスクリプション・関連店舗・エリア別ページ ─────────────
+
+/** area("大阪/梅田")から「/」より後ろのエリア名("梅田")を返す */
+function areaShortName(area) {
+    const parts = (area || '').split('/');
+    return parts.length > 1 ? parts.slice(1).join('/') : parts[0];
+}
+
+/** shops を area ごとにまとめる(Map: area → 店舗配列。店舗は data.csv の並び順のまま) */
+function groupShopsByArea(shops) {
+    const groups = new Map();
+    shops.forEach(shop => {
+        if (!groups.has(shop.area)) groups.set(shop.area, []);
+        groups.get(shop.area).push(shop);
+    });
+    return groups;
+}
+
+/** エリア別ページのslug。ページを作らない(店舗数が少ない/slug未登録)場合は空文字。
+ *  count は閉店を含む掲載店舗数(sidebar.js / nav.js の areaHref と同じ基準)。 */
+function areaPageSlug(area, count) {
+    const slug = AREA_SLUGS[areaShortName(area)];
+    return (slug && count >= AREA_PAGE_MIN) ? slug : '';
+}
+
+const META_DESC_MAX = 120; // 検索結果で表示される長さの目安(これを超える分は追加しない)
+
+function withPeriod(text) {
+    const t = (text || '').trim();
+    return /[。！？!?]$/.test(t) ? t : t + '。';
+}
+
+/** 店舗ごとの meta description を生成する。
+ *  「【エリア】店名｜キャッチコピー。お通し・予算など。トピックス…」を META_DESC_MAX に収まる範囲で並べる。 */
+function buildMetaDescription(shop, content) {
+    const closed = shop.status === '閉店';
+    const subtitle = (shop.subtitle || '').trim(); // 追加直後など未入力の場合は「｜」以降を付けない
+    let desc = `${closed ? '【閉店】' : ''}【${shop.area}】${shop.name}${subtitle ? '｜' + withPeriod(subtitle) : '。'}`;
+
+    const facts = [];
+    if (shop.otoshi) facts.push(shop.otoshi.startsWith('お通し') ? shop.otoshi : `お通し${shop.otoshi}`);
+    if (shop.budget) facts.push(`予算${shop.budget}`);
+    if (shop.set && shop.set !== 'なし') facts.push(`せんべろセット${shop.set}`);
+    if (shop.happyhour && shop.happyhour !== 'なし') facts.push(`ハッピーアワー${shop.happyhour}`);
+
+    const segments = [];
+    if (facts.length) segments.push(facts.join('・') + '。');
+    // お通しは facts で触れているため除外。取り消し線(情報が古い)の項目も使わない
+    ((content && content.topics) || [])
+        .map(t => typeof t === 'string' ? { text: t, strike: false } : t)
+        .filter(t => t && t.text && !t.strike && !/^お通し/.test(t.text))
+        .forEach(t => segments.push(withPeriod(t.text)));
+
+    for (const seg of segments) {
+        if ((desc + seg).length <= META_DESC_MAX) desc += seg;
+    }
+    return desc;
+}
+
+const RELATED_MAX = 6; // 「同じエリアの他の店」に載せる最大件数
+
+/** 店舗ページ末尾の「同じエリアの他の店」を生成する。
+ *  同じエリアの営業中の店を、その店の次から順番(末尾の次は先頭)に最大 RELATED_MAX 件載せる。
+ *  こうすると全店舗がほぼ同数の内部リンクを受け取れる。他に店がなければ空文字。 */
+function buildRelatedShops(shop, allShops) {
+    const pool = allShops.filter(s => s.area === shop.area && (s.status !== '閉店' || s.id === shop.id));
+    const idx  = pool.findIndex(s => s.id === shop.id);
+    const others = [];
+    for (let k = 1; k < pool.length && others.length < RELATED_MAX; k++) {
+        others.push(pool[(idx + k) % pool.length]);
+    }
+    if (others.length === 0) return '';
+
+    const total = allShops.filter(s => s.area === shop.area).length;
+    const slug  = areaPageSlug(shop.area, total);
+    const items = others.map(s =>
+        `                        <li><a href="${escapeHtml(s.id)}.html">` +
+        `<span class="related-shop-name">【${escapeHtml(s.area)}】${escapeHtml(s.name)}</span>` +
+        `<span class="related-shop-sub">${escapeHtml(s.subtitle)}</span></a></li>`
+    ).join('\n');
+    const more = slug
+        ? `\n                    <p class="related-shops-more"><a href="../area/${slug}.html">${escapeHtml(areaShortName(shop.area))}の激安居酒屋をすべて見る(${total}店)</a></p>`
+        : '';
+
+    return `                <section class="related-shops">
+                    <h2 class="section-heading">同じエリアの他の店</h2>
+                    <ul class="related-shops-list">
+${items}
+                    </ul>${more}
+                </section>
+`;
+}
+
+/** エリア別ページ用の店舗カード(トップページ app.js のカードと同じ見た目。area/ 配下なので ../ 基準) */
+function buildStaticShopCard(shop) {
+    const isClosed = shop.status === '閉店';
+    const href = '../' + (safeUrl(shop.url) || `shops/${shop.id}.html`);
+    const tags = (shop.tags || '').split(' ').filter(Boolean)
+        .map(t => `<span class="tag">${escapeHtml(t)}</span>`).join(' ');
+    return `                    <div class="shop-card${isClosed ? ' shop-card-closed' : ''}">
+                        <div class="shop-card-main">
+                            <div class="shop-image">
+                                <a href="${escapeHtml(href)}"><img src="../images/${escapeHtml(shop.img)}" alt="${escapeHtml(shop.name)}" loading="lazy"></a>
+                            </div>
+                            <div class="shop-details">
+                                ${isClosed ? '<span class="closed-badge"><i class="mdi mdi-store-off-outline"></i> 閉店しました</span>' : ''}
+                                <a href="${escapeHtml(href)}" class="shop-title">【${escapeHtml(shop.area)}】${escapeHtml(shop.name)}</a>
+                                <div class="shop-subtitle">${escapeHtml(shop.subtitle)}</div>
+                                <div class="price-grid">
+                                    <div class="price-item"><span class="label"><i class="mdi mdi-silverware-variant"></i> お通し</span>${escapeHtml(shop.otoshi)}</div>
+                                    <div class="price-item"><span class="label"><i class="mdi mdi-clock-fast"></i> ハッピーアワー</span>${escapeHtml(shop.happyhour)}</div>
+                                    <div class="price-item"><span class="label"><i class="mdi mdi-food-fork-drink"></i> せんべろセット</span>${escapeHtml(shop.set)}</div>
+                                    <div class="price-item"><span class="label"><i class="mdi mdi-currency-jpy"></i> 予算</span>${escapeHtml(shop.budget)}</div>
+                                    <div class="price-item"><span class="label"><i class="mdi mdi-account-group"></i> 推奨人数</span>${escapeHtml(shop.persons)}</div>
+                                    <div class="price-item"><span class="label"><i class="mdi mdi-smoking"></i> 喫煙</span>${escapeHtml(shop.smoke)}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="shop-card-footer">
+                            <div class="tags-container">${tags}</div>
+                            <div class="dates">
+                                <span>最終訪問日：${escapeHtml(shop.visitDate)}</span>
+                                <span>最終更新日：${escapeHtml(shop.updateDate)}</span>
+                            </div>
+                        </div>
+                    </div>`;
+}
+
+/** エリア内の営業中店舗の傾向を、データから文章にする(例: 「お通しなしの店は10店、…」)。該当0件の項目は省く */
+function buildAreaStats(openShops) {
+    const hasTag = (s, t) => (s.tags || '').split(' ').includes(t);
+    const items = [
+        [openShops.filter(s => hasTag(s, 'お通しなし')).length,                    'お通しなしの店'],
+        [openShops.filter(s => s.set && s.set !== 'なし').length,                  'せんべろセットがある店'],
+        [openShops.filter(s => s.happyhour && s.happyhour !== 'なし').length,      'ハッピーアワーがある店'],
+        [openShops.filter(s => hasTag(s, '立ち飲み')).length,                      '立ち飲みの店'],
+        [openShops.filter(s => hasTag(s, '朝飲み') || hasTag(s, '昼飲み')).length, '昼から飲める店'],
+    ].filter(([n]) => n > 0);
+    return items.map(([n, label]) => `${label}は${n}店`).join('、');
+}
+
+/** エリア別ページ(area/{slug}.html)を1枚分生成する。otherAreas = [{ slug, short, total }](他のエリアページへのリンク用) */
+function buildAreaPage(area, areaShops, slug, otherAreas, allShops) {
+    const short     = areaShortName(area);
+    const openShops = areaShops.filter(s => s.status !== '閉店');
+    const closedShops = areaShops.filter(s => s.status === '閉店');
+    const stats     = buildAreaStats(openShops);
+    const pageUrl   = `${SITE_URL}/area/${slug}.html`;
+    const title     = `${short}の激安居酒屋・せんべろ・立ち飲み一覧(${openShops.length}店) - 大阪激安居酒屋データベース`;
+    const desc      = `${short}エリアで実際に訪問した激安居酒屋・コスパの良い居酒屋${openShops.length}店を掲載。${stats ? stats + '。' : ''}注文例・料金・写真つきで紹介しています。`;
+    const intro     = `${short}エリアで実際に訪問した激安居酒屋・コストパフォーマンスに優れた居酒屋を${openShops.length}店掲載しています(最終更新順)。` +
+                      (stats ? `${stats}です。` : '') +
+                      `各店の注文例・料金・写真は、店名のリンクから確認できます。`;
+
+    const cards = openShops.map(buildStaticShopCard).join('\n');
+    const closedBlock = closedShops.length === 0 ? '' : `
+                <h2 class="section-heading">閉店した店舗</h2>
+                <div class="shop-list area-closed-list">
+${closedShops.map(buildStaticShopCard).join('\n')}
+                </div>
+`;
+    const others = otherAreas.filter(o => o.slug !== slug);
+    const otherBlock = others.length === 0 ? '' : `
+                <h2 class="section-heading">他のエリアから探す</h2>
+                <ul class="area-page-links">
+${others.map(o => `                    <li><a href="${o.slug}.html">${escapeHtml(o.short)}(${o.total}店)</a></li>`).join('\n')}
+                </ul>
+`;
+
+    return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${escapeHtml(title)}</title>
+
+    <!-- OGP(SNSシェア・SEO用) -->
+    <meta property="og:title" content="${escapeHtml(title)}">
+    <meta property="og:description" content="${escapeHtml(desc)}">
+    <meta property="og:image" content="${SITE_URL}/images/ogp.jpg">
+    <meta property="og:url" content="${pageUrl}">
+    <meta property="og:type" content="website">
+    <link rel="canonical" href="${pageUrl}">
+    <meta name="description" content="${escapeHtml(desc)}">
+
+    <link rel="icon" href="../favicon.ico">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font/css/materialdesignicons.min.css">
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <nav class="global-nav" id="global-nav"></nav>
+
+    <header>
+        <div class="header-content">
+            <p class="site-name">
+                <a href="../">
+                    <img src="../header-logo.png" alt="大阪激安居酒屋データベース" class="header-logo">
+                </a>
+            </p>
+            <p class="site-desc">大阪を中心に、ちょい飲み・ハッピーアワーやせんべろセットが充実した激安居酒屋・コストパフォーマンスに優れた居酒屋をまとめています</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="layout-wrapper">
+            <section class="main-content">
+                <p class="breadcrumb"><a href="../">トップ</a> &rsaquo; ${escapeHtml(short)}</p>
+                <h1>${escapeHtml(short)}の激安居酒屋・せんべろ・立ち飲み一覧</h1>
+                <p class="area-intro">${escapeHtml(intro)}</p>
+
+                <div class="shop-list">
+${cards}
+                </div>
+${closedBlock}
+${buildStaticShopIndexSection(allShops, '../')}
+${otherBlock}
+                <div class="back-link-wrapper">
+                    <a href="../" class="page-btn">トップページへ戻る</a>
+                </div>
+            </section>
+
+            <!-- サイドバー(sidebar.jsにより自動生成) -->
+            <aside class="sidebar" id="common-sidebar"></aside>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 大阪激安居酒屋データベース</p>
+    </footer>
+
+    <script src="../utils.js"></script>
+    <script src="../sidebar.js"></script>
+    <script src="../nav.js"></script>
+</body>
+</html>
+`;
+}
+
+/** エリア別ページを生成し、sitemap 用のエントリを返す。店舗数が AREA_PAGE_MIN 以上かつ slug 登録済みのエリアが対象 */
+function writeAreaPages(shops) {
+    const groups  = groupShopsByArea(shops);
+    const targets = [];
+    groups.forEach((areaShops, area) => {
+        const slug = areaPageSlug(area, areaShops.length);
+        if (slug) {
+            targets.push({ area, areaShops, slug });
+        } else if (areaShops.length >= AREA_PAGE_MIN) {
+            console.error(`[WARN] エリア「${areaShortName(area)}」は${areaShops.length}店ありますが、utils.js の AREA_SLUGS に登録がないためエリア別ページを作成しません`);
+        }
+    });
+    if (targets.length === 0) return [];
+
+    if (!fs.existsSync(AREA_DIR)) fs.mkdirSync(AREA_DIR, { recursive: true });
+    const otherAreas = targets
+        .map(t => ({ slug: t.slug, short: areaShortName(t.area), total: t.areaShops.length }))
+        .sort((a, b) => b.total - a.total);
+
+    return targets.map(({ area, areaShops, slug }) => {
+        fs.writeFileSync(path.join(AREA_DIR, `${slug}.html`), buildAreaPage(area, areaShops, slug, otherAreas, shops), 'utf-8');
+        console.log(`[OK] area/${slug}.html(${areaShops.length}店)`);
+        const lastmod = areaShops.map(s => toIsoDate(s.updateDate)).filter(Boolean).sort().pop() || '';
+        return { url: `area/${slug}.html`, lastmod };
+    });
+}
+
+// トップページ(index.html)の STATIC_SHOP_INDEX_START 〜 END の間に差し込む。
+// 店舗一覧は app.js が JavaScript で描画するため、検索エンジンが全店舗ページを辿れるよう静的なリンク一覧を別途用意する。
+const STATIC_INDEX_START = '<!-- STATIC_SHOP_INDEX_START -->';
+const STATIC_INDEX_END   = '<!-- STATIC_SHOP_INDEX_END -->';
+
+/** 全店舗のエリア別リンク一覧(section)。base = このページからサイトルートへの相対パス(トップは ''、area/ 配下は '../') */
+function buildStaticShopIndexSection(shops, base) {
+    const groups = groupShopsByArea(shops);
+    // 店舗数の多いエリア順(同数は data.csv での登場順)
+    const areas = [...groups.keys()].sort((a, b) => groups.get(b).length - groups.get(a).length);
+    const blocks = areas.map(area => {
+        const areaShops = groups.get(area);
+        const slug  = areaPageSlug(area, areaShops.length);
+        const label = `${escapeHtml(area)}(${areaShops.length}店)`;
+        const head  = slug ? `<a href="${base}area/${slug}.html">${label}</a>` : label;
+        const items = areaShops.map(s => {
+            const href = base + (safeUrl(s.url) || `shops/${s.id}.html`);
+            return `                        <li><a href="${escapeHtml(href)}">${escapeHtml(s.name)}</a>${s.status === '閉店' ? '(閉店)' : ''}</li>`;
+        }).join('\n');
+        return `                    <div class="static-shop-index-group">
+                        <h3>${head}</h3>
+                        <ul>
+${items}
+                        </ul>
+                    </div>`;
+    }).join('\n');
+
+    return `                <section class="static-shop-index" id="all-shops">
+                    <h2 class="section-heading">エリア別 掲載店舗一覧(全${shops.length}店)</h2>
+                    <p class="static-shop-index-lead">掲載している全店舗を、エリアごとに一覧できます。</p>
+${blocks}
+                </section>`;
+}
+
+function buildStaticShopIndex(shops) {
+    return `${STATIC_INDEX_START}
+${buildStaticShopIndexSection(shops, '')}
+                ${STATIC_INDEX_END}`;
+}
+
+function writeStaticShopIndex(shops) {
+    if (!fs.existsSync(INDEX_PATH)) return;
+    const html  = fs.readFileSync(INDEX_PATH, 'utf-8');
+    const start = html.indexOf(STATIC_INDEX_START);
+    const end   = html.indexOf(STATIC_INDEX_END);
+    if (start === -1 || end === -1 || end < start) {
+        console.error(`[WARN] index.html に ${STATIC_INDEX_START} 〜 ${STATIC_INDEX_END} が見つからないため、全店舗リンク一覧を更新しませんでした`);
+        return;
+    }
+    const next = html.slice(0, start) + buildStaticShopIndex(shops) + html.slice(end + STATIC_INDEX_END.length);
+    if (next !== html) fs.writeFileSync(INDEX_PATH, next, 'utf-8');
+    console.log('[OK] index.html(全店舗リンク一覧)');
+}
+
 // ─── テンプレート置換 ─────────────────────────────────────────
-function render(template, shop, content, prevShop, nextShop) {
+function render(template, shop, content, prevShop, nextShop, allShops) {
     const fullName  = `【${shop.area}】${shop.name}`;
     // area は "地方/エリア" の2階層を想定。3階層以上は地方名(先頭)を除いた残りを連結する。
     const areaParts = shop.area.split('/');
@@ -335,11 +657,13 @@ function render(template, shop, content, prevShop, nextShop) {
         '{{UPDATE_DATE}}': escapeHtml(shop.updateDate),
         '{{IMG}}':         escapeHtml(shop.img),
         '{{URL}}':         escapeHtml(shop.url),
+        '{{META_DESCRIPTION}}': escapeHtml(buildMetaDescription(shop, content)),
+        '{{RELATED_SHOPS}}': buildRelatedShops(shop, allShops),
         '{{STATUS_BANNER}}': buildClosedNotice(shop.status),
         '{{STRUCTURED_DATA}}': buildStructuredData(shop, content),
         '{{PREV_LINK}}':   buildShopNavLink(prevShop, 'prev'),
         '{{NEXT_LINK}}':   buildShopNavLink(nextShop, 'next'),
-        '{{TAGS}}':        (shop.tags || '').split(' ').filter(Boolean).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join(''),
+        '{{TAGS}}':        (shop.tags || '').split(' ').filter(Boolean).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join(' '),
         // JSONから埋め込む値(ファイルがなければ「準備中」)
         '{{LINKS_TABLE}}': buildLinksTable(content && content.links),
         '{{MAP}}':         buildMap(content && content.mapSrc),
@@ -405,7 +729,7 @@ function main() {
             console.log(`[--] ${shop.id}.html(content/${shop.id}.json なし → 準備中で生成)`);
         }
 
-        const html    = render(template, shop, content, prevShop, nextShop);
+        const html    = render(template, shop, content, prevShop, nextShop, validShops);
         const outPath = path.join(OUTPUT_DIR, `${shop.id}.html`);
         fs.writeFileSync(outPath, html, 'utf-8');
         count++;
@@ -416,7 +740,9 @@ function main() {
     });
 
     // SEO用ファイルを生成
-    writeSitemap(sitemapEntries);
+    const areaEntries = writeAreaPages(validShops);
+    writeStaticShopIndex(validShops);
+    writeSitemap(sitemapEntries, areaEntries);
     writeRobots();
 
     console.log(`\n✅ ${count}件のHTMLを生成しました。`);

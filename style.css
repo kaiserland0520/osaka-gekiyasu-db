@@ -1219,3 +1219,134 @@ footer p {
     }
 
 }
+
+/* ===== エリア別ページ・関連店舗・全店舗リンク一覧(SEO内部リンク施策) ===== */
+.breadcrumb {
+    font-size: 0.85rem;
+    color: #666;
+    margin-bottom: 10px;
+}
+
+.breadcrumb a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.area-intro {
+    margin: 12px 0 24px;
+    line-height: 1.8;
+}
+
+.area-page-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    list-style: none;
+    padding: 0;
+    margin: 15px 0 30px;
+}
+
+.area-page-links a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.area-page-links a:hover {
+    text-decoration: underline;
+}
+
+.area-closed-list {
+    margin-top: 15px;
+}
+
+.related-shops {
+    margin-top: 30px;
+}
+
+.related-shops-list {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0;
+}
+
+.related-shops-list li {
+    border-bottom: 1px dashed var(--border-color);
+}
+
+.related-shops-list a {
+    display: block;
+    padding: 10px 4px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.related-shops-list a:hover {
+    background: #fff7f6;
+}
+
+.related-shop-name {
+    display: block;
+    font-weight: bold;
+    color: var(--primary-color);
+}
+
+.related-shop-sub {
+    display: block;
+    font-size: 0.85rem;
+    color: #666;
+    margin-top: 2px;
+}
+
+.related-shops-more {
+    margin: 12px 0 0;
+    text-align: right;
+}
+
+.related-shops-more a {
+    color: var(--primary-color);
+    font-weight: bold;
+}
+
+.static-shop-index {
+    margin-top: 40px;
+}
+
+.static-shop-index-lead {
+    font-size: 0.9rem;
+    color: #666;
+    margin: 10px 0 5px;
+}
+
+.static-shop-index-group h3 {
+    font-size: 1rem;
+    margin: 20px 0 6px;
+}
+
+.static-shop-index-group h3 a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.static-shop-index-group ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    columns: 2;
+    column-gap: 24px;
+    font-size: 0.9rem;
+}
+
+.static-shop-index-group li {
+    padding: 3px 0;
+    break-inside: avoid;
+}
+
+.static-shop-index-group li a {
+    color: #333;
+}
+
+@media (max-width: 600px) {
+    .static-shop-index-group ul {
+        columns: 1;
+    }
+}

@@ -2,23 +2,183 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://osaka-gekiyasu-db.com/</loc>
-    <lastmod>2026-10-31</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://osaka-gekiyasu-db.com/guide/about.html</loc>
-    <lastmod>2026-10-31</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://osaka-gekiyasu-db.com/guide/howto.html</loc>
-    <lastmod>2026-10-31</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://osaka-gekiyasu-db.com/guide/tips.html</loc>
-    <lastmod>2026-10-31</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://osaka-gekiyasu-db.com/guide/contact.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/kyoto.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/shijo-kawaramachi.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/nishioji-oike.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/shijo-karasuma.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/umeda.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/noge.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/sanjo-omiya.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/saiin.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/kamata.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/tameike-sanno.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/kyobashi.html</loc>
     <lastmod>2026-10-31</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/gamo4chome.html</loc>
+    <lastmod>2026-10-31</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/tennoji.html</loc>
+    <lastmod>2026-10-31</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/shigino.html</loc>
+    <lastmod>2026-10-31</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/tenma.html</loc>
+    <lastmod>2026-10-31</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/awaji.html</loc>
+    <lastmod>2026-10-31</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/taisho.html</loc>
+    <lastmod>2026-08-29</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/esaka.html</loc>
+    <lastmod>2026-08-29</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/juso.html</loc>
+    <lastmod>2026-08-29</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/hakata.html</loc>
+    <lastmod>2026-08-29</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/ibaraki.html</loc>
+    <lastmod>2026-08-29</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/matsubara.html</loc>
+    <lastmod>2026-08-01</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/susukino.html</loc>
+    <lastmod>2026-08-01</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/asahikawa.html</loc>
+    <lastmod>2026-08-01</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/okayama.html</loc>
+    <lastmod>2026-08-01</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/area/nishinakajima-minamikata.html</loc>
+    <lastmod>2026-07-04</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/086.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/085.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/084.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/079.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/083.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/082.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/081.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/080.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/078.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/077.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/076.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/075.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/074.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://osaka-gekiyasu-db.com/shops/073.html</loc>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://osaka-gekiyasu-db.com/shops/072.html</loc>

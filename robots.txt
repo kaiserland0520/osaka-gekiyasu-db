@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /shops/template.html
 
 Sitemap: https://osaka-gekiyasu-db.com/sitemap.xml

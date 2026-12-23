@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://osaka-gekiyasu-db.com/{{URL}}">
     <meta property="og:type" content="article">
     <link rel="canonical" href="https://osaka-gekiyasu-db.com/{{URL}}">
-    <meta name="description" content="{{FULL_NAME}}({{SUBTITLE}})の詳細情報。大阪激安居酒屋データベース。">
+    <meta name="description" content="{{META_DESCRIPTION}}">
 
     <link rel="icon" href="../favicon.ico">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font/css/materialdesignicons.min.css">
@@ -43,14 +43,14 @@
 
                     {{STATUS_BANNER}}
 
-                    <div class="dates">
+                    <div class="dates" data-nosnippet>
                         <span>最終訪問日：{{VISIT_DATE}}</span>
                         <span>最終更新日：{{UPDATE_DATE}}</span>
                     </div>
 
                     <div class="shop-subtitle">{{SUBTITLE}}</div>
 
-                    <div class="price-grid price-grid-detail">
+                    <div class="price-grid price-grid-detail" data-nosnippet>
                         <div class="price-item"><span class="label"><i class="mdi mdi-silverware-variant"></i> お通し</span>{{OTOSHI}}</div>
                         <div class="price-item"><span class="label"><i class="mdi mdi-clock-fast"></i> ハッピーアワー</span>{{HAPPYHOUR}}</div>
                         <div class="price-item"><span class="label"><i class="mdi mdi-food-fork-drink"></i> せんべろセット</span>{{SET}}</div>
@@ -59,7 +59,7 @@
                         <div class="price-item"><span class="label"><i class="mdi mdi-smoking"></i> 喫煙</span>{{SMOKE}}</div>
                     </div>
 
-                    <div class="tags-container">{{TAGS}}</div>
+                    <div class="tags-container" data-nosnippet>{{TAGS}}</div>
 
                     <h2 class="section-heading">店舗情報</h2>
                     <p>公式ホームページ・SNS</p>
@@ -85,6 +85,7 @@
 
                 </article>
 
+{{RELATED_SHOPS}}
                 <div class="back-link-wrapper shop-pager">
                     <div class="shop-pager-slot shop-pager-slot-prev">{{PREV_LINK}}</div>
                     <a href="../" class="page-btn shop-pager-top">トップページへ戻る</a>

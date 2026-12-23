@@ -8,7 +8,7 @@
     const base = (function () {
         const path = location.pathname;
         // サブディレクトリ以下のページなら一段上へ
-        if (path.includes('/shops/') || path.includes('/guide/')) return '../';
+        if (path.includes('/shops/') || path.includes('/guide/') || path.includes('/area/')) return '../';
         return './';
     })();
 
@@ -17,7 +17,7 @@
     /**
      * エリア文字列(例: "大阪/梅田", "北海道/旭川")から
      * 地方グループ → エリア名 の構造に変換する
-     * 返り値: { "大阪": ["梅田", "難波", ...], "北海道": ["旭川"] }
+     * 返り値: { "大阪": { "梅田": 29, "京橋": 9, ... }, "北海道": { "旭川": 1 } }(エリア名 → 店舗数)
      */
     function groupAreas(shops) {
         const groups = {};
@@ -25,15 +25,10 @@
             const parts = shop.area.split('/');
             const region = parts[0];
             const area   = parts[1] || parts[0]; // "/" がない場合はそのまま
-            if (!groups[region]) groups[region] = new Set();
-            groups[region].add(area);
+            if (!groups[region]) groups[region] = {};
+            groups[region][area] = (groups[region][area] || 0) + 1;
         });
-        // Set → Array に変換
-        const result = {};
-        Object.keys(groups).forEach(region => {
-            result[region] = Array.from(groups[region]);
-        });
-        return result;
+        return groups;
     }
 
     function buildAreaLinks(groups) {
@@ -42,12 +37,12 @@
                 <li><a href="${base}"><i class="mdi mdi-view-list"></i>すべて</a></li>
             </ul>
         `;
-        Object.keys(groups).forEach(region => {
+        orderRegions(Object.keys(groups)).forEach(region => {
             html += `<h4 class="area-region-label">${escapeHtml(region)}</h4>`;
             html += `<ul class="area-list">`;
-            groups[region].forEach(area => {
-                const query = encodeURIComponent(area);
-                html += `<li><a href="${base}?area=${query}"><i class="mdi mdi-chevron-right"></i>${escapeHtml(area)}</a></li>`;
+            Object.keys(groups[region]).forEach(area => {
+                const href = areaHref(base, area, groups[region][area]);
+                html += `<li><a href="${href}"><i class="mdi mdi-chevron-right"></i>${escapeHtml(area)}</a></li>`;
             });
             html += `</ul>`;
         });

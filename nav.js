@@ -7,7 +7,7 @@
     // ルートパスの基準
     const base = (function () {
         const path = location.pathname;
-        if (path.includes('/shops/') || path.includes('/guide/')) return '../';
+        if (path.includes('/shops/') || path.includes('/guide/') || path.includes('/area/')) return '../';
         return './';
     })();
 
@@ -27,10 +27,10 @@
     function buildNav(areaGroups) {
         // エリアのドロップダウン項目
         let areaItems = `<li><a href="${base}"><i class="mdi mdi-view-list"></i>すべて</a></li>`;
-        Object.keys(areaGroups).forEach(region => {
-            areaGroups[region].forEach(area => {
-                const q = encodeURIComponent(area);
-                areaItems += `<li><a href="${base}?area=${q}"><i class="mdi mdi-chevron-right"></i>${escapeHtml(area)}</a></li>`;
+        orderRegions(Object.keys(areaGroups)).forEach(region => {
+            Object.keys(areaGroups[region]).forEach(area => {
+                const href = areaHref(base, area, areaGroups[region][area]);
+                areaItems += `<li><a href="${href}"><i class="mdi mdi-chevron-right"></i>${escapeHtml(area)}</a></li>`;
             });
         });
 
@@ -96,10 +96,10 @@
 
     function buildMobileAreaItems(areaGroups) {
         let html = '';
-        Object.keys(areaGroups).forEach(region => {
-            areaGroups[region].forEach(area => {
-                const q = encodeURIComponent(area);
-                html += `<li><a href="${base}?area=${q}"><i class="mdi mdi-map-marker-outline"></i>${escapeHtml(area)}</a></li>`;
+        orderRegions(Object.keys(areaGroups)).forEach(region => {
+            Object.keys(areaGroups[region]).forEach(area => {
+                const href = areaHref(base, area, areaGroups[region][area]);
+                html += `<li><a href="${href}"><i class="mdi mdi-map-marker-outline"></i>${escapeHtml(area)}</a></li>`;
             });
         });
         return html;
@@ -111,12 +111,10 @@
             const parts = shop.area.split('/');
             const region = parts[0];
             const area   = parts[1] || parts[0];
-            if (!groups[region]) groups[region] = new Set();
-            groups[region].add(area);
+            if (!groups[region]) groups[region] = {};
+            groups[region][area] = (groups[region][area] || 0) + 1;
         });
-        const result = {};
-        Object.keys(groups).forEach(r => { result[r] = Array.from(groups[r]); });
-        return result;
+        return groups;
     }
 
     function bindEvents() {

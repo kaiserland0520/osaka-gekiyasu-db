@@ -59,5 +59,52 @@
         return result;
     }
 
-    return { escapeHtml, parseCSVLine, fetchCsvText };
+    // ─── エリア別ページ(area/{slug}.html)の設定 ───────────────────
+    // build.js(ページ生成)と sidebar.js / nav.js(リンク生成)で共有する。
+    // キーは data.csv の area 列の「/」より後ろのエリア名。新しいエリアでページを作りたい場合はここに追加する。
+    // 未登録のエリアはページを作らず、従来どおり「?area=」での絞り込みリンクになる。
+    var AREA_SLUGS = {
+        '梅田': 'umeda',
+        '京橋': 'kyobashi',
+        '天王寺': 'tennoji',
+        '十三': 'juso',
+        '天満': 'tenma',
+        '蒲生四丁目': 'gamo4chome',
+        '鴫野': 'shigino',
+        '淡路': 'awaji',
+        '大正': 'taisho',
+        '江坂': 'esaka',
+        '茨木': 'ibaraki',
+        '松原': 'matsubara',
+        '西中島南方': 'nishinakajima-minamikata',
+        '博多': 'hakata',
+        'すすきの': 'susukino',
+        '旭川': 'asahikawa',
+        '岡山': 'okayama',
+        '溜池山王': 'tameike-sanno',
+        '蒲田': 'kamata',
+        '西院': 'saiin',
+        '三条大宮': 'sanjo-omiya',
+        '四条烏丸': 'shijo-karasuma',
+        '野毛': 'noge',
+        '西大路御池': 'nishioji-oike',
+        '四条河原町': 'shijo-kawaramachi',
+        '京都': 'kyoto',
+    };
+    // 掲載店舗がこの件数以上のエリアだけ、エリア別ページを作る(1店のエリアでもページを作る)
+    var AREA_PAGE_MIN = 1;
+
+    // エリアへのリンク先。ページがあるエリアは area/{slug}.html、無ければ従来の ?area= 絞り込み
+    function areaHref(base, area, count) {
+        var slug = AREA_SLUGS[area];
+        if (slug && count >= AREA_PAGE_MIN) return base + 'area/' + slug + '.html';
+        return base + '?area=' + encodeURIComponent(area);
+    }
+
+    // 「エリアから探す」の地方の並び。大阪を常に先頭にし、それ以外は data.csv の登場順のまま
+    function orderRegions(regions) {
+        return regions.slice().sort(function (a, b) { return (b === '大阪') - (a === '大阪'); });
+    }
+
+    return { escapeHtml, parseCSVLine, fetchCsvText, AREA_SLUGS, AREA_PAGE_MIN, areaHref, orderRegions };
 });
